@@ -1,7 +1,6 @@
 {
-  "name": "@local/dsh-customer",
+  "name": "@wagq/dsh-customer",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Local B2B customer workspace inside DSH: describe the customers you want, collect them, and keep follow-up notes in a JSON file you own.",
   "exports": {
@@ -31,5 +30,9 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

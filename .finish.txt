@@ -1,4 +1,0 @@
-163: export interface FinishReasonMap {
-171: /** Any known finish reason, derived from {@link FinishReasonMap}; switch on `kind` and fall through unknowns (merge-extensible). */
-172: export type FinishReason = FinishReasonMap[keyof FinishReasonMap]
-505: reason: FinishReason
