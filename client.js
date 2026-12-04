@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-customer',
+  id: '@wagq/dsh-customer',
   factory(require) {
     const module = { exports: {} }
     ;(function (module, exports, require) {

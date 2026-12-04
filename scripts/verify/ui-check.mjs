@@ -322,7 +322,7 @@ vm.createContext(sandbox)
 vm.runInContext(source, sandbox)
 
 assert.ok(entry !== null, 'client.js registers a module loader entry')
-assert.equal(entry.id, '@local/dsh-customer')
+assert.equal(entry.id, JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name, 'the client module id follows the package name')
 
 const module = entry.factory(name => {
   if (name === 'react') return React

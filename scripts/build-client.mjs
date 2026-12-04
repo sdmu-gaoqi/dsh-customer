@@ -28,9 +28,10 @@ const result = spawnSync(process.execPath, [
 if (result.status !== 0) process.exit(result.status ?? 1)
 
 const code = fs.readFileSync(bundleFile, 'utf8')
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 const client = `window.__ModuleLoader__.load({
-  id: '@local/dsh-customer',
+  id: '${manifest.name}',
   factory(require) {
     const module = { exports: {} }
     ;(function (module, exports, require) {
