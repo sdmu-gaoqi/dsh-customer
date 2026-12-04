@@ -1,6 +1,6 @@
 {
   "name": "@wagq/dsh-customer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Local B2B customer workspace inside DSH: describe the customers you want, collect them, and keep follow-up notes in a JSON file you own.",
   "exports": {
