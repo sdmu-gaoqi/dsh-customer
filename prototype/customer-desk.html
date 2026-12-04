@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>获客台 · 整页接管原型</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f8f9;
+    --bg-rail: #fbfbfc;
+    --line: rgba(20, 22, 28, 0.08);
+    --line-strong: rgba(20, 22, 28, 0.14);
+    --text: #1b1c1f;
+    --text-2: #5d636e;
+    --text-3: #98a0aa;
+    --blue: #4176e6;
+    --blue-soft: rgba(65, 118, 230, 0.1);
+    --green: #12a150;
+    --amber: #b97600;
+    --red: #d0392b;
+    --radius: 12px;
+    --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.14);
+    --shadow-sm: 0 2px 8px rgba(16, 24, 40, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--text);
+    background: var(--bg-soft);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; }
+
+  .screen { position: fixed; inset: 0; display: flex; background: var(--bg); }
+  .screen[hidden] { display: none; }
+
+  /* ───────────── 原型说明浮层 ───────────── */
+  .hint-fab {
+    position: fixed; right: 18px; bottom: 18px; z-index: 90;
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--line-strong); background: var(--bg);
+    color: var(--text-2); font-size: 15px; box-shadow: var(--shadow-sm);
+  }
+  .hint-panel {
+    position: fixed; right: 18px; bottom: 62px; z-index: 90; width: 300px;
+    padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: var(--bg); box-shadow: var(--shadow-lg);
+  }
+  .hint-panel__title { font-weight: 600; margin-bottom: 8px; }
+  .hint-panel ul { margin: 0; padding-left: 16px; color: var(--text-2); line-height: 1.9; }
+  .hint-panel code {
+    padding: 1px 5px; border-radius: 4px; background: var(--bg-soft);
+    font-size: 11px; color: var(--text);
+  }
+
+  /* ───────────── 场景一：原始 DSH 工作台 ───────────── */
+  .dsh-sidebar {
+    width: 252px; flex: none; border-right: 1px solid var(--line);
+    background: var(--bg-rail); padding: 14px 10px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .dsh-brand { display: flex; align-items: center; gap: 8px; padding: 2px 8px 8px; font-weight: 600; }
+  .dsh-brand__mark {
+    width: 22px; height: 22px; border-radius: 7px; background: #14161a;
+    display: grid; place-items: center; color: #fff; font-size: 12px;
+  }
+  .dsh-new {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 13px;
+  }
+  .dsh-nav { display: flex; flex-direction: column; gap: 2px; }
+  .dsh-nav__row {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    height: 32px; padding: 0 10px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text-2); font-size: 13px; text-align: left;
+  }
+  .dsh-nav__row:hover { background: rgba(20, 22, 28, 0.05); color: var(--text); }
+  .dsh-nav__row--entry { color: var(--text); font-weight: 500; }
+  .dsh-nav__row--entry:hover { background: rgba(65, 118, 230, 0.1); }
+  .dsh-nav__row--entry .dsh-nav__new {
+    margin-left: auto; font-size: 10px; color: var(--blue);
+    background: var(--blue-soft); border-radius: 999px; padding: 1px 6px;
+  }
+  .dsh-nav__icon {
+    width: 16px; height: 16px; border-radius: 4px; background: #4176e6;
+    display: grid; place-items: center; color: #fff; font-size: 9px;
+  }
+  .dsh-section {
+    margin: 6px 8px 0; font-size: 11px; color: var(--text-3); letter-spacing: 0.3px;
+  }
+  .dsh-sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  .dsh-sessions li {
+    height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 7px;
+    color: var(--text-2); font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .dsh-sessions li.is-active { background: rgba(20, 22, 28, 0.06); color: var(--text); }
+  .dsh-foot {
+    margin-top: auto; height: 32px; padding: 0 10px; display: flex; align-items: center;
+    border-radius: 8px; color: var(--text-2); font-size: 13px;
+  }
+  .dsh-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .dsh-top {
+    height: 52px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 20px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600;
+  }
+  .chip {
+    height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px;
+    background: var(--bg-soft); color: var(--text-2); font-size: 11px; font-weight: 400;
+  }
+  .dsh-thread { flex: 1; overflow: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px; }
+  .msg-user {
+    align-self: flex-end; max-width: 520px; padding: 10px 14px; border-radius: 12px 12px 4px 12px;
+    background: #eef1f6; color: var(--text); line-height: 1.6;
+  }
+  .msg-bot { max-width: 640px; line-height: 1.75; color: var(--text); }
+  .tool-card {
+    max-width: 640px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    background: var(--bg-soft); color: var(--text-2); font-size: 12px; line-height: 1.7;
+  }
+  .dsh-composer {
+    flex: none; margin: 0 32px 22px; padding: 12px 14px; border: 1px solid var(--line-strong);
+    border-radius: 14px; color: var(--text-3); background: var(--bg); box-shadow: var(--shadow-sm);
+  }
+  .dsh-composer__row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .dsh-composer__send {
+    margin-left: auto; height: 28px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: #14161a; color: #fff; font-size: 12px;
+  }
+
+  /* ───────────── 场景二：获客台（整页接管） ───────────── */
+  .crm { flex-direction: column; background: var(--bg); }
+  .crm-top {
+    height: 54px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .crm-back {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg);
+    color: var(--text); font-size: 12.5px;
+  }
+  .crm-back:hover { background: var(--bg-soft); }
+  .crm-top__divider { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+  .crm-top__title { font-size: 14px; font-weight: 600; }
+  .crm-top__badge {
+    height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--text-3); font-size: 11px;
+  }
+  .spacer { margin-left: auto; }
+  .crm-model {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text-2); font-size: 12px;
+  }
+  .crm-model:hover { background: var(--bg-soft); }
+  .icon-btn {
+    width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text-2); font-size: 13px;
+  }
+  .icon-btn:hover { background: var(--bg-soft); }
+
+  .crm-body { flex: 1; min-height: 0; display: flex; }
+  .crm-rail {
+    width: 196px; flex: none; border-right: 1px solid var(--line); background: var(--bg-rail);
+    padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; overflow: auto;
+  }
+  .crm-rail__label { margin: 6px 8px; font-size: 11px; color: var(--text-3); letter-spacing: 0.3px; }
+  .rail-row {
+    display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px;
+    border: 0; border-radius: 8px; background: transparent; color: var(--text-2);
+    font-size: 12.5px; text-align: left;
+  }
+  .rail-row:hover { background: rgba(20, 22, 28, 0.05); color: var(--text); }
+  .rail-row.is-active { background: rgba(20, 22, 28, 0.07); color: var(--text); font-weight: 600; }
+  .rail-row__count { margin-left: auto; color: var(--text-3); font-size: 11px; font-weight: 400; }
+  .rail-today {
+    margin-top: 4px; padding: 9px 10px; border: 1px solid rgba(185, 118, 0, 0.28);
+    border-radius: 10px; background: rgba(185, 118, 0, 0.07); color: var(--amber); font-size: 12px;
+  }
+  .rail-today b { font-size: 13px; }
+  .crm-rail__foot {
+    margin-top: auto; padding: 8px; border-top: 1px solid var(--line);
+    color: var(--text-3); font-size: 11px; line-height: 1.7; word-break: break-all;
+  }
+
+  .crm-main { flex: 1; min-width: 0; overflow: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
+  }
+  .search-card { padding: 14px 16px 12px; }
+  .search-card__input {
+    width: 100%; min-height: 44px; border: 0; outline: 0; resize: none;
+    font-size: 15px; line-height: 1.6; color: var(--text); background: transparent;
+  }
+  .search-card__input::placeholder { color: var(--text-3); }
+  .search-card__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .search-card__filters { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 460px; min-width: 0; }
+  .search-card__actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+  .pill-input {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text-3); font-size: 12px;
+  }
+  .pill-input input {
+    width: 84px; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12px;
+  }
+  .pill-input input::placeholder { color: var(--text-3); }
+  .search-card__phase { color: var(--text-2); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; overflow: hidden; white-space: nowrap; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: var(--text); font-size: 13px;
+  }
+  .btn:hover { background: var(--bg-soft); }
+  .btn--primary { background: #14161a; color: #fff; }
+  .btn--primary:hover { background: #2a2d33; }
+  .btn--outline { border-color: var(--line-strong); }
+  .btn--ghost { color: var(--text-2); }
+  .btn--small { height: 26px; padding: 0 10px; font-size: 12px; }
+  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+  .results { display: none; }
+  .results.is-open { display: block; }
+  .results__head {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border-bottom: 1px solid var(--line); color: var(--text-2); font-size: 12px;
+  }
+  .results__list { max-height: 300px; overflow: auto; }
+  .result-row {
+    display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line);
+  }
+  .result-row:hover { background: var(--bg-soft); }
+  .result-row__name { font-weight: 600; font-size: 13px; }
+  .result-row__meta { color: var(--text-3); font-size: 12px; margin-top: 3px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .result-row__reason { color: var(--text-2); font-size: 12px; margin-top: 4px; }
+  .result-row__link { color: var(--blue); font-size: 12px; text-decoration: none; }
+  .result-row__link:hover { text-decoration: underline; }
+  .results__foot {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg-soft);
+  }
+  .results__count { margin-right: auto; color: var(--text-2); font-size: 12px; }
+  input[type="checkbox"] { accent-color: #14161a; }
+
+  .table-card { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .table-card__head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .table-card__title { font-size: 13.5px; font-weight: 600; }
+  .table-card__count { color: var(--text-3); font-size: 12px; font-weight: 400; }
+  .table-card__tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .search-mini {
+    display: flex; align-items: center; height: 30px; width: 200px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .search-mini input { width: 100%; border: 0; outline: 0; background: transparent; font-size: 12px; }
+  .select-mini {
+    height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text-2); font-size: 12px;
+  }
+  .table-wrap { overflow: auto; }
+  table.data { width: 100%; border-collapse: separate; border-spacing: 0; }
+  table.data thead th {
+    position: sticky; top: 0; z-index: 1; background: var(--bg-soft); text-align: left;
+    padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--text-3);
+    font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  }
+  table.data tbody td {
+    padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--text-2);
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+  }
+  table.data tbody tr { cursor: pointer; }
+  table.data tbody tr:hover { background: var(--bg-soft); }
+  td.cell-name { color: var(--text); font-weight: 600; font-size: 12.5px; }
+  .status {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px;
+    background: rgba(20, 22, 28, 0.06); color: var(--text-2); font-size: 11px;
+  }
+  .status--contacted { background: var(--blue-soft); color: var(--blue); }
+  .status--quoted { background: rgba(185, 118, 0, 0.12); color: var(--amber); }
+  .status--won { background: rgba(18, 161, 80, 0.12); color: var(--green); }
+  .status--lost { color: var(--text-3); }
+  .rating { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgba(20, 22, 28, 0.06); font-size: 11px; font-weight: 600; color: var(--text-2); }
+  .rating--A { background: rgba(18, 161, 80, 0.12); color: var(--green); }
+  .tag { display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 6px; background: var(--bg-soft); color: var(--text-2); font-size: 11px; }
+  .empty { padding: 40px 20px; text-align: center; color: var(--text-3); }
+
+  /* 抽屉 */
+  .mask { position: fixed; inset: 0; z-index: 60; background: rgba(20, 22, 28, 0.18); }
+  .mask[hidden] { display: none; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: 430px; max-width: 92vw;
+    background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column;
+  }
+  .drawer[hidden] { display: none; }
+  .drawer__head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  .drawer__title { flex: 1; font-size: 15px; font-weight: 600; line-height: 1.45; }
+  .drawer__body { flex: 1; overflow: auto; padding: 14px 18px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .drawer__section-title { color: var(--text-3); font-size: 11.5px; }
+  .kv { display: grid; grid-template-columns: 66px 1fr; gap: 8px 10px; align-items: start; }
+  .kv__k { color: var(--text-3); font-size: 12px; }
+  .kv__v { color: var(--text); font-size: 12.5px; line-height: 1.55; word-break: break-all; }
+  .kv__v a { color: var(--blue); text-decoration: none; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .input {
+    width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 12.5px; outline: 0;
+  }
+  .input:focus { border-color: var(--line-strong); }
+  textarea.input { height: auto; min-height: 68px; padding: 8px 10px; line-height: 1.6; resize: vertical; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick button {
+    height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg); color: var(--text-2); font-size: 11px;
+  }
+  .quick button:hover { background: var(--bg-soft); }
+  .timeline { display: flex; flex-direction: column; gap: 8px; }
+  .timeline__item { padding: 8px 10px; border-left: 2px solid var(--line-strong); background: var(--bg-soft); border-radius: 0 8px 8px 0; }
+  .timeline__meta { color: var(--text-3); font-size: 11px; margin-bottom: 3px; display: flex; gap: 8px; }
+  .timeline__text { color: var(--text); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+
+  /* 弹窗 */
+  .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; }
+  .modal[hidden] { display: none; }
+  .modal__mask { position: absolute; inset: 0; background: rgba(20, 22, 28, 0.24); }
+  .modal__panel {
+    position: relative; width: 460px; max-width: 100%; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal__head { display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+  .modal__body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .modal__foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-soft); }
+  .modal__label { color: var(--text-3); font-size: 11.5px; }
+  .modal__hint { color: var(--text-3); font-size: 11.5px; line-height: 1.6; }
+  .choice { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; color: var(--text-2); }
+  .choice.is-picked { border-color: var(--text); color: var(--text); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; z-index: 80; transform: translateX(-50%);
+    padding: 9px 16px; border-radius: 999px; background: #1f2228; color: #fff; font-size: 12px;
+    box-shadow: var(--shadow-lg); opacity: 0; transition: opacity 160ms ease;
+  }
+  .toast.is-open { opacity: 1; }
+
+  .fade-in { animation: fadeIn 180ms ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 场景一：原始 DSH 工作台 ══════════ -->
+<div class="screen" id="screenDsh">
+  <aside class="dsh-sidebar">
+    <div class="dsh-brand"><span class="dsh-brand__mark">◆</span> DeepSeek Harness</div>
+    <button class="dsh-new">＋ 新建会话</button>
+
+    <nav class="dsh-nav">
+      <button class="dsh-nav__row dsh-nav__row--entry" id="enterCrm">
+        <span class="dsh-nav__icon">客</span> 获客台
+        <span class="dsh-nav__new">本地</span>
+      </button>
+      <button class="dsh-nav__row"><span style="width:16px;text-align:center">◫</span> 插件</button>
+      <button class="dsh-nav__row"><span style="width:16px;text-align:center">◷</span> 自动化任务</button>
+    </nav>
+
+    <div class="dsh-section">最近会话</div>
+    <ul class="dsh-sessions">
+      <li class="is-active">客户名单整理 · 板材</li>
+      <li>DeepSeek 输入框交互评审</li>
+      <li>跟进话术模板</li>
+      <li>临沂木材市场调研</li>
+      <li>读取本地客户表并去重</li>
+    </ul>
+
+    <div class="dsh-foot">⚙ 设置</div>
+  </aside>
+
+  <main class="dsh-main">
+    <header class="dsh-top">客户名单整理 · 板材 <span class="chip">deepseek-v4</span></header>
+    <div class="dsh-thread">
+      <div class="msg-user">帮我整理临沂地区需要板材的中小家具厂，我明天打电话。</div>
+      <div class="msg-bot">
+        我按「地域 + 品类 + 采购特征」检索了一圈，先给你 6 家看起来匹配的，剩下的我继续补。
+        <div class="tool-card" style="margin-top:10px">
+          ✓ web_search「临沂 板材 家具厂 采购」 → 命中 18 条来源<br />
+          ✓ 已按是否近期扩产、是否有采购部排序
+        </div>
+      </div>
+      <div class="dsh-composer">
+        输入消息…
+        <div class="dsh-composer__row">
+          <span class="chip">deepseek-v4 ▾</span>
+          <span class="chip">联网</span>
+          <button class="dsh-composer__send">发送</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════ 场景二：获客台（整页接管） ══════════ -->
+<div class="screen crm" id="screenCrm" hidden>
+  <header class="crm-top">
+    <button class="crm-back" id="backBtn">← 返回工作台</button>
+    <span class="crm-top__divider"></span>
+    <span class="crm-top__title">获客台</span>
+    <span class="crm-top__badge">本地数据</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="settingsBtn" title="设置">⚙</button>
+  </header>
+
+  <div class="crm-body">
+    <aside class="crm-rail">
+      <div class="crm-rail__label">分组</div>
+      <button class="rail-row is-active" data-group="板材客户">板材客户 <span class="rail-row__count">12</span></button>
+      <button class="rail-row" data-group="木材客户">木材客户 <span class="rail-row__count">8</span></button>
+      <button class="rail-row" data-group="钢材客户">钢材客户 <span class="rail-row__count">0</span></button>
+      <button class="rail-row" id="newGroupBtn" style="color:var(--text-3)">＋ 新建分组</button>
+
+      <div class="crm-rail__label" style="margin-top:12px">跟进</div>
+      <div class="rail-today" id="todayCard">今天该跟进 <b>3</b> 家<br /><span style="font-size:11px">点这里只看这 3 家</span></div>
+
+      <div class="crm-rail__foot">
+        数据文件<br />
+        文档/获客台/customers.json
+      </div>
+    </aside>
+
+    <main class="crm-main">
+      <section class="card search-card">
+        <textarea class="search-card__input" id="query" rows="2"
+          placeholder="描述你要找的客户，例如：临沂地区需要板材的中小型家具厂"></textarea>
+        <div class="search-card__bar">
+          <div class="search-card__filters">
+            <label class="pill-input">地域 <input placeholder="如 临沂" id="fRegion" /></label>
+            <label class="pill-input">规模
+              <select id="fScale" class="select-mini" style="border:0;padding:0;height:22px">
+                <option>不限规模</option><option>10-50 人</option><option>50-200 人</option><option>200-1000 人</option>
+              </select>
+            </label>
+            <label class="pill-input">采购特征 <input placeholder="如 在扩产" id="fFeature" /></label>
+            <label class="pill-input">排除词 <input placeholder="如 贸易商" id="fExclude" /></label>
+          </div>
+          <div class="search-card__actions">
+            <button class="crm-model" id="modelBtn">deepseek-v4 ▾</button>
+            <span class="search-card__phase" id="phase"></span>
+            <button class="btn btn--ghost btn--small" id="historyBtn">搜索历史</button>
+            <button class="btn btn--primary" id="searchBtn">搜索</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card results" id="results">
+        <div class="results__head">
+          <input type="checkbox" id="checkAll" checked />
+          <span id="resultsCount">找到 6 家</span>
+          <span style="color:var(--text-3)">· 临沂板材需求方</span>
+          <span class="spacer"></span>
+          <span id="selectedCount">已选 6</span>
+          <button class="btn btn--ghost btn--small" id="clearResults">收起</button>
+        </div>
+        <div class="results__list" id="resultList"></div>
+        <div class="results__foot">
+          <span class="results__count" id="resultsFootCount">已选 6</span>
+          <button class="btn btn--outline btn--small" id="collectSelected">只收录勾选的</button>
+          <button class="btn btn--primary" id="collectAll">全部收录</button>
+        </div>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-card__head">
+          <span class="table-card__title" id="groupTitle">板材客户</span>
+          <span class="table-card__count" id="groupCount">12 家</span>
+          <div class="table-card__tools">
+            <div class="search-mini"><input placeholder="搜索公司名、产品、标签" id="tableSearch" /></div>
+            <select class="select-mini" id="statusFilter">
+              <option value="">全部状态</option>
+              <option>待联系</option><option>已联系</option><option>已报价</option><option>已成交</option><option>已流失</option>
+            </select>
+            <button class="btn btn--ghost btn--small" id="columnsBtn">显示列</button>
+            <button class="btn btn--outline btn--small" id="exportBtn">导出 CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:22%">公司名</th>
+                <th>地域</th>
+                <th>细分行业</th>
+                <th>规模</th>
+                <th>状态</th>
+                <th>下次跟进</th>
+                <th>来源</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 抽屉 -->
+<div class="mask" id="drawerMask" hidden></div>
+<aside class="drawer" id="drawer" hidden></aside>
+
+<!-- 弹窗 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal__mask" data-close="1"></div>
+  <div class="modal__panel" id="modalPanel"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<button class="hint-fab" id="hintFab" title="原型说明">?</button>
+<div class="hint-panel" id="hintPanel" hidden>
+  <div class="hint-panel__title">这是可点击原型</div>
+  <ul>
+    <li>左侧 <code>获客台</code> → 整页接管工作台</li>
+    <li><code>← 返回工作台</code> → 回到原界面</li>
+    <li>输入框打字或点 <code>搜索</code> → 看检索进度 → 出名单</li>
+    <li>勾选 / <code>全部收录</code> → 收录弹窗 → 名单进表</li>
+    <li>点表格任意一行 → 右侧跟进抽屉</li>
+    <li>抽屉里点快捷标签 → 填内容 → 保存跟进</li>
+    <li>左侧分组、今日待跟进、显示列、设置均可点</li>
+  </ul>
+</div>
+
+<script>
+  const seed = [
+    { name: '兰山区恒信板业有限公司', region: '山东临沂', industry: '板材加工', scale: '50-200 人', products: '多层板', status: '已联系', rating: 'A', tags: ['扩产'], next: '10-12', source: '恒信板业扩产', phone: '0539-1234567' },
+    { name: '罗庄区顺发木业', region: '山东临沂', industry: '板材加工', scale: '10-50 人', products: '生态板', status: '待联系', rating: 'B', tags: [], next: '', source: '', phone: '' },
+    { name: '河东区新元木业有限公司', region: '山东临沂', industry: '板材加工', scale: '50-200 人', products: '多层板', status: '已报价', rating: 'A', tags: ['新厂'], next: '10-09', source: '新元木业', phone: '' },
+    { name: '费县茂林木业', region: '山东临沂', industry: '木材贸易', scale: '10 人以下', products: '原木', status: '待联系', rating: 'C', tags: [], next: '', source: '', phone: '' },
+    { name: '沂南县德胜板厂', region: '山东临沂', industry: '板材加工', scale: '10-50 人', products: '胶合板', status: '已联系', rating: 'B', tags: ['有采购部'], next: '10-15', source: '德胜板厂', phone: '' },
+    { name: '郯城县宏泰木业', region: '山东临沂', industry: '板材加工', scale: '200-1000 人', products: '饰面板', status: '已成交', rating: 'A', tags: ['老客户'], next: '', source: '', phone: '0539-7654321' },
+    { name: '苍山县金杉木业', region: '山东临沂', industry: '木材加工', scale: '50-200 人', products: '木方', status: '待联系', rating: 'B', tags: [], next: '', source: '', phone: '' },
+    { name: '平邑县泰昌板业', region: '山东临沂', industry: '板材加工', scale: '10-50 人', products: '细木工板', status: '已流失', rating: 'C', tags: [], next: '', source: '', phone: '' },
+    { name: '莒南县双兴木业', region: '山东临沂', industry: '板材加工', scale: '50-200 人', products: '阻燃板', status: '待联系', rating: 'B', tags: ['在扩产'], next: '10-11', source: '双兴木业', phone: '' },
+    { name: '临沭县华宇木业', region: '山东临沂', industry: '木材加工', scale: '10-50 人', products: '单板', status: '待联系', rating: 'C', tags: [], next: '', source: '', phone: '' },
+  ]
+
+  const searchHits = [
+    { name: '河东区新元木业有限公司', region: '山东临沂', industry: '板材加工', scale: '50-200 人', reason: '新建两条生产线，正在招采购', source: '新元木业官网' },
+    { name: '兰山区顺鑫板厂', region: '山东临沂', industry: '板材加工', scale: '10-50 人', reason: '近三个月发布 4 条采购信息', source: '企业名录' },
+    { name: '高新区鲁南木业', region: '山东临沂', industry: '木材加工', scale: '50-200 人', reason: '厂区扩建，需稳定板材供应', source: '当地新闻' },
+    { name: '沂水县盛达板材', region: '山东临沂', industry: '板材加工', scale: '200-1000 人', reason: '招投标记录显示采购多层板', source: '招标网' },
+    { name: '费县恒通木业', region: '山东临沂', industry: '木材加工', scale: '10-50 人', reason: '主打出口，对板材等级要求高', source: '行业站' },
+    { name: '蒙阴县兴林木业', region: '山东临沂', industry: '板材加工', scale: '50-200 人', reason: '新注册分公司，采购需求待释放', source: '工商信息' },
+  ]
+
+  const state = {
+    customers: seed.slice(),
+    group: '板材客户',
+    showingToday: false,
+    selected: new Set(),
+    lastResults: [],
+    pendingMode: 'all',
+    drawerIndex: -1,
+    timeline: [
+      { at: '10-03 14:20', channel: '电话', text: '已沟通，对方说本周给答复，下周发样品' },
+      { at: '09-28 10:05', channel: '微信', text: '加了采购王经理微信，发了产品册' },
+    ],
+  }
+
+  const $ = id => document.getElementById(id)
+  const el = (tag, className, html) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (html !== undefined) node.innerHTML = html
+    return node
+  }
+
+  let toastTimer = null
+  const toast = message => {
+    const node = $('toast')
+    node.textContent = message
+    node.classList.add('is-open')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => node.classList.remove('is-open'), 2400)
+  }
+
+  const statusClass = status => ({
+    已联系: 'status--contacted',
+    已报价: 'status--quoted',
+    已成交: 'status--won',
+    已流失: 'status--lost',
+  }[status] ?? '')
+
+  const renderTable = () => {
+    const keyword = $('tableSearch').value.trim()
+    const status = $('statusFilter').value
+    let rows = state.customers.filter(item => {
+      if (state.showingToday) return item.next !== ''
+      return item.region !== undefined
+    })
+    if (!state.showingToday) {
+      rows = rows.filter(item => state.group === '板材客户' ? item.industry.includes('板') : true)
+    }
+    if (status) rows = rows.filter(item => item.status === status)
+    if (keyword) rows = rows.filter(item => (item.name + item.products + item.tags.join('')).includes(keyword))
+
+    const body = $('tableBody')
+    body.innerHTML = ''
+    if (rows.length === 0) {
+      const tr = el('tr')
+      const td = el('td', 'empty', '没有符合条件的客户')
+      td.colSpan = 7
+      tr.appendChild(td)
+      body.appendChild(tr)
+    }
+    rows.forEach(item => {
+      const tr = el('tr')
+      tr.innerHTML = `
+        <td class="cell-name">${item.name}</td>
+        <td>${item.region}</td>
+        <td>${item.industry}</td>
+        <td>${item.scale}</td>
+        <td><span class="status ${statusClass(item.status)}">${item.status}</span></td>
+        <td>${item.next || '—'}</td>
+        <td>${item.source ? `<a class="result-row__link" href="#" onclick="return false">${item.source}</a>` : '—'}</td>
+      `
+      tr.addEventListener('click', () => openDrawer(item))
+      body.appendChild(tr)
+    })
+
+    $('groupTitle').textContent = state.showingToday ? '今天该跟进' : state.group
+    $('groupCount').textContent = `${rows.length} 家`
+  }
+
+  const openDrawer = item => {
+    state.drawerIndex = state.customers.indexOf(item)
+    $('drawerMask').hidden = false
+    $('drawer').hidden = false
+    $('drawer').innerHTML = `
+      <div class="drawer__head">
+        <div class="drawer__title">${item.name}</div>
+        <button class="icon-btn" id="closeDrawer">✕</button>
+      </div>
+      <div class="drawer__body">
+        <div class="row">
+          <span class="status ${statusClass(item.status)}">${item.status}</span>
+          <select class="select-mini" id="drawerStatus">
+            ${['待联系', '已联系', '已报价', '已成交', '已流失'].map(s => `<option ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+          <select class="select-mini">
+            ${['A', 'B', 'C'].map(r => `<option ${r === item.rating ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+          <span class="spacer"></span>
+          <button class="btn btn--outline btn--small">生成话术</button>
+        </div>
+
+        <div>
+          <div class="drawer__section-title" style="margin-bottom:8px">基本信息</div>
+          <div class="kv">
+            <div class="kv__k">地域</div><div class="kv__v">${item.region}</div>
+            <div class="kv__k">细分行业</div><div class="kv__v">${item.industry}</div>
+            <div class="kv__k">规模</div><div class="kv__v">${item.scale}</div>
+            <div class="kv__k">主营</div><div class="kv__v">${item.products}</div>
+            <div class="kv__k">电话</div>
+            <div class="kv__v row">
+              <input class="input" style="width:170px;height:28px" value="${item.phone}" placeholder="待补充" />
+              <span style="color:var(--text-3);font-size:11px">未验证</span>
+            </div>
+            <div class="kv__k">来源</div>
+            <div class="kv__v">${item.source ? `<a href="#" onclick="return false">${item.source}</a>` : '—'}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="drawer__section-title" style="margin-bottom:8px">标签</div>
+          <div class="row">
+            ${item.tags.map(t => `<span class="tag">${t} ✕</span>`).join('')}
+            <input class="input" style="width:120px;height:26px" placeholder="回车添加" />
+          </div>
+        </div>
+
+        <div>
+          <div class="drawer__section-title" style="margin-bottom:8px">记一条跟进</div>
+          <div class="row" style="margin-bottom:8px">
+            <select class="select-mini">
+              <option>电话</option><option>微信</option><option>拜访</option><option>报价</option><option>邮件</option>
+            </select>
+            <input class="input" style="width:150px" type="date" />
+          </div>
+          <div class="quick" style="margin-bottom:8px">
+            ${['电话无人接，明天再打', '已发报价，等对方确认', '约了下周上门拜访'].map(text => `<button data-fill="${text}">${text.slice(0, 6)}…</button>`).join('')}
+          </div>
+          <textarea class="input" id="followText" placeholder="例如：电话无人接，明天上午再打"></textarea>
+          <div class="row" style="justify-content:flex-end;margin-top:8px">
+            <button class="btn btn--primary btn--small" id="saveFollow">保存跟进</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="drawer__section-title" style="margin-bottom:8px">跟进记录 ${state.timeline.length}</div>
+          <div class="timeline" id="timeline">
+            ${state.timeline.map(t => `
+              <div class="timeline__item">
+                <div class="timeline__meta"><span>${t.at}</span><span>${t.channel}</span></div>
+                <div class="timeline__text">${t.text}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn--small" style="color:var(--red)" id="deleteBtn">删除客户</button>
+        </div>
+      </div>
+    `
+
+    $('closeDrawer').addEventListener('click', closeDrawer)
+    $('deleteBtn').addEventListener('click', () => {
+      state.customers = state.customers.filter(row => row !== item)
+      closeDrawer()
+      renderTable()
+      toast('已删除该客户')
+    })
+    document.querySelectorAll('[data-fill]').forEach(button => {
+      button.addEventListener('click', () => { $('followText').value = button.dataset.fill })
+    })
+    $('saveFollow').addEventListener('click', () => {
+      const text = $('followText').value.trim()
+      if (text === '') { toast('先写点内容'); return }
+      state.timeline.unshift({ at: '刚刚', channel: '电话', text })
+      openDrawer(item)
+      toast('已记录本次跟进')
+    })
+    $('drawerStatus').addEventListener('change', event => {
+      item.status = event.target.value
+      renderTable()
+    })
+  }
+
+  const closeDrawer = () => {
+    $('drawerMask').hidden = true
+    $('drawer').hidden = true
+  }
+
+  const renderResults = (hits) => {
+    state.lastResults = hits
+    state.selected = new Set(hits.map(hit => hit.name))
+    $('results').classList.add('is-open')
+    $('resultsCount').textContent = `找到 ${hits.length} 家`
+    const list = $('resultList')
+    list.innerHTML = ''
+    hits.forEach(hit => {
+      const row = el('div', 'result-row')
+      row.innerHTML = `
+        <input type="checkbox" checked data-name="${hit.name}" />
+        <div style="flex:1;min-width:0">
+          <div class="result-row__name">${hit.name}</div>
+          <div class="result-row__meta"><span>${hit.region}</span><span>${hit.industry}</span><span>${hit.scale}</span></div>
+          <div class="result-row__reason">推荐理由：${hit.reason}</div>
+          <a class="result-row__link" href="#" onclick="return false">来源：${hit.source}</a>
+        </div>`
+      row.querySelector('input').addEventListener('change', event => {
+        if (event.target.checked) state.selected.add(hit.name)
+        else state.selected.delete(hit.name)
+        syncSelected()
+      })
+      list.appendChild(row)
+    })
+    syncSelected()
+  }
+
+  const syncSelected = () => {
+    $('selectedCount').textContent = `已选 ${state.selected.size}`
+    $('resultsFootCount').textContent = `已选 ${state.selected.size}`
+    $('checkAll').checked = state.selected.size === state.lastResults.length && state.lastResults.length > 0
+    document.querySelectorAll('#resultList input[type=checkbox]').forEach(box => {
+      box.checked = state.selected.has(box.dataset.name)
+    })
+  }
+
+  const openCollectModal = () => {
+    $('modal').hidden = false
+    $('modalPanel').innerHTML = `
+      <div class="modal__head">收录客户</div>
+      <div class="modal__body">
+        <div>
+          <div class="modal__label" style="margin-bottom:6px">收录到分组</div>
+          <input class="input" id="targetGroup" value="${state.group}" />
+        </div>
+        <div class="choice is-picked" data-mode="all">全部收录（${state.lastResults.length} 家）</div>
+        <div class="choice" data-mode="selected">只收录勾选的（${state.selected.size} 家）</div>
+        <div class="modal__hint">已存在的公司会自动跳过，收录后提示「新增 N 家 · 跳过 M 家」。</div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" data-close="1">取消</button>
+        <span class="spacer"></span>
+        <button class="btn btn--primary" id="confirmCollect">确定收录</button>
+      </div>`
+    $('modalPanel').querySelectorAll('[data-mode]').forEach(choice => {
+      choice.addEventListener('click', () => {
+        state.pendingMode = choice.dataset.mode
+        $('modalPanel').querySelectorAll('[data-mode]').forEach(node => node.classList.remove('is-picked'))
+        choice.classList.add('is-picked')
+      })
+    })
+    $('confirmCollect').addEventListener('click', () => {
+      const hits = state.pendingMode === 'all'
+        ? state.lastResults
+        : state.lastResults.filter(hit => state.selected.has(hit.name))
+      let added = 0
+      hits.forEach(hit => {
+        if (state.customers.some(row => row.name === hit.name)) return
+        state.customers.push({
+          name: hit.name, region: hit.region, industry: hit.industry, scale: hit.scale,
+          products: '多层板', status: '待联系', rating: 'B', tags: [], next: '', source: hit.source, phone: '',
+        })
+        added += 1
+      })
+      closeModal()
+      $('results').classList.remove('is-open')
+      state.group = '板材客户'
+      document.querySelectorAll('.rail-row[data-group]').forEach(row => {
+        row.classList.toggle('is-active', row.dataset.group === state.group)
+      })
+      state.showingToday = false
+      renderTable()
+      toast(`已收录 ${added} 家到「板材客户」${hits.length - added > 0 ? ` · 跳过重复 ${hits.length - added} 家` : ''}`)
+    })
+  }
+
+  const closeModal = () => { $('modal').hidden = true }
+
+  const openSettings = () => {
+    $('modal').hidden = false
+    $('modalPanel').innerHTML = `
+      <div class="modal__head">设置</div>
+      <div class="modal__body">
+        <div>
+          <div class="modal__label" style="margin-bottom:6px">数据文件路径</div>
+          <input class="input" value="C:\\Users\\me\\Documents\\获客台\\customers.json" />
+        </div>
+        <div class="row">
+          <button class="btn btn--outline btn--small">选择文件夹</button>
+          <button class="btn btn--ghost btn--small">打开所在文件夹</button>
+        </div>
+        <div class="modal__hint">每次启动自动备份，保留最近 7 份。选择空文件夹会把当前客户复制过去，选择已有 customers.json 的文件夹会直接加载里面的客户。</div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" data-close="1">取消</button>
+        <span class="spacer"></span>
+        <button class="btn btn--primary" data-close="1">保存</button>
+      </div>`
+  }
+
+  const openColumns = () => {
+    $('modal').hidden = false
+    const columns = ['地域', '细分行业', '规模', '主营产品', '状态', '评级', '标签', '最近跟进', '下次跟进', '来源链接', '推荐理由']
+    $('modalPanel').innerHTML = `
+      <div class="modal__head">显示的列</div>
+      <div class="modal__body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px">
+          ${columns.map(name => `
+            <label class="choice" style="border:0;padding:4px 0">
+              <input type="checkbox" checked /> ${name}
+            </label>`).join('')}
+        </div>
+        <div class="modal__hint">公司名固定显示。</div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" data-close="1">取消</button>
+        <span class="spacer"></span>
+        <button class="btn btn--primary" data-close="1">保存</button>
+      </div>`
+  }
+
+  /* ───── 场景切换 ───── */
+  const enterCrm = () => {
+    $('screenDsh').hidden = true
+    $('screenCrm').hidden = false
+    $('screenCrm').classList.add('fade-in')
+    renderTable()
+  }
+  const backToDsh = () => {
+    closeDrawer()
+    closeModal()
+    $('screenCrm').hidden = true
+    $('screenDsh').hidden = false
+  }
+
+  $('enterCrm').addEventListener('click', enterCrm)
+  $('backBtn').addEventListener('click', backToDsh)
+
+  /* ───── 搜索 ───── */
+  const runSearch = () => {
+    const query = $('query').value.trim()
+    if (query === '') { $('query').focus(); toast('先写一句你要找什么客户'); return }
+    const phase = $('phase')
+    phase.innerHTML = '<span class="dot"></span>正在联网检索：临沂 板材 家具厂 采购'
+    $('searchBtn').disabled = true
+    setTimeout(() => {
+      phase.innerHTML = '<span class="dot"></span>拿到 18 条资料，正在整理客户名单…'
+    }, 900)
+    setTimeout(() => {
+      phase.textContent = '已完成 · 用时 12s'
+      $('searchBtn').disabled = false
+      renderResults(searchHits)
+    }, 1900)
+  }
+
+  $('searchBtn').addEventListener('click', runSearch)
+  $('clearResults').addEventListener('click', () => $('results').classList.remove('is-open'))
+  $('collectAll').addEventListener('click', () => { state.pendingMode = 'all'; openCollectModal() })
+  $('collectSelected').addEventListener('click', () => { state.pendingMode = 'selected'; openCollectModal() })
+  $('checkAll').addEventListener('change', event => {
+    state.selected = event.target.checked ? new Set(state.lastResults.map(hit => hit.name)) : new Set()
+    syncSelected()
+  })
+  $('historyBtn').addEventListener('click', () => {
+    $('query').value = '临沂需要板材的中小型家具厂'
+    $('fRegion').value = '临沂'
+    toast('已填入上次的搜索条件')
+  })
+  $('modelBtn').addEventListener('click', () => toast('模型选择：deepseek-v4 / deepseek-reasoner'))
+  $('settingsBtn').addEventListener('click', openSettings)
+  $('columnsBtn').addEventListener('click', openColumns)
+  $('exportBtn').addEventListener('click', () => toast('已导出 板材客户.csv'))
+  $('newGroupBtn').addEventListener('click', () => toast('新建分组（原型未实现）'))
+  $('tableSearch').addEventListener('input', renderTable)
+  $('statusFilter').addEventListener('change', renderTable)
+
+  document.querySelectorAll('.rail-row[data-group]').forEach(row => {
+    row.addEventListener('click', () => {
+      state.group = row.dataset.group
+      state.showingToday = false
+      document.querySelectorAll('.rail-row[data-group]').forEach(item => item.classList.toggle('is-active', item === row))
+      renderTable()
+    })
+  })
+
+  $('todayCard').addEventListener('click', () => {
+    state.showingToday = true
+    document.querySelectorAll('.rail-row[data-group]').forEach(item => item.classList.remove('is-active'))
+    renderTable()
+    toast('已筛出今天该跟进的客户')
+  })
+
+  $('modal').addEventListener('click', event => {
+    if (event.target.dataset.close === '1') closeModal()
+  })
+  $('drawerMask').addEventListener('click', closeDrawer)
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    closeModal()
+    closeDrawer()
+  })
+
+  $('hintFab').addEventListener('click', () => {
+    $('hintPanel').hidden = !$('hintPanel').hidden
+  })
+
+  $('query').addEventListener('input', () => {
+    $('searchBtn').disabled = $('query').value.trim() === ''
+  })
+  $('searchBtn').disabled = true
+  renderTable()
+</script>
+</body>
+</html>

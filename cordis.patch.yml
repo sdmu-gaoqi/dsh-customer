@@ -1,0 +1,3 @@
+- insert:
+    - id: customer-crm
+      name: '@local/dsh-customer'

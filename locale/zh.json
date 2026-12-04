@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "获客台",
+    "description": "描述要找的 toB 客户，联网检索后收录进本地客户库，按行业分组管理，记录跟进与维护合同。数据保存在你指定的 JSON 文件里。",
+    "detail": "docs/DETAIL.md"
+  }
+}
